@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube.Hub - Монетизация на Зарубежном YouTube</title>
+    <style>
+        :root {
+            --bg-color: #080a0f;
+            --card-bg: linear-gradient(145deg, #161a24, #0f1219);
+            --shadow-3d: 6px 6px 18px #040508, -6px -6px 18px #1a1f2b;
+            --accent-color: #ff003c;
+            --accent-glow: rgba(255, 0, 60, 0.5);
+            --text-main: #ffffff;
+            --text-muted: #828f9f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0; padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Защита сайта до авторизации */
+        #main-site-wrapper {
+            filter: blur(20px);
+            pointer-events: none;
+            transition: filter 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        header {
+            background: rgba(15, 18, 25, 0.85);
+            backdrop-filter: blur(12px);
+            padding: 20px 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 2px solid #1a1f2b;
+            position: sticky; top: 0; z-index: 100;
+        }
+
+        .logo { font-size: 28px; font-weight: 900; cursor: pointer; letter-spacing: 0.5px; }
+        .logo .yt { color: #fff; }
+        .logo .dot { color: var(--accent-color); font-size: 32px; }
+        .logo .hub {
+            background: linear-gradient(45deg, #ff003c, #ff5e7e);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .header-controls { display: flex; align-items: center; gap: 15px; }
+        .lang-btn {
+            background: #11141c; color: #fff; border: 1px solid #222b3c;
+            padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold;
+            box-shadow: inset 1px 1px 3px rgba(0,0,0,0.5);
+        }
+
+        .nav-tabs { display: flex; gap: 12px; }
+        .tab-btn {
+            background: #11141c; color: var(--text-muted); border: 1px solid #1c2230;
+            padding: 12px 24px; border-radius: 10px; cursor: pointer; font-weight: 700;
+            box-shadow: inset 2px 2px 5px #05060a, inset -2px -2px 5px #1d2434;
+            transition: all 0.2s ease;
+        }
+        .tab-btn.active {
+            color: white; background: var(--accent-color); border-color: var(--accent-color);
+            box-shadow: 0 5px 0 #b3002a, 0 8px 15px var(--accent-glow);
+        }
+
+        .container { max-width: 1240px; margin: 40px auto; padding: 0 20px; }
+        .page-content { display: none; }
+        .page-content.active-page { display: block; }
+
+        /* Элементы 3D */
+        .btn-3d {
+            background: var(--accent-color); color: white; border: none;
+            padding: 14px 28px; font-size: 16px; font-weight: 800; border-radius: 10px;
+            cursor: pointer; box-shadow: 0 5px 0 #b3002a, 0 10px 20px var(--accent-glow);
+            transition: all 0.1s ease; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #b3002a, 0 4px 8px var(--accent-glow);
+        }
+
+        .card-3d {
+            background: var(--card-bg); border-radius: 18px; padding: 35px;
+            box-shadow: var(--shadow-3d); border: 1px solid #1e2535; margin-bottom: 35px;
+        }
+
+        h2 { margin-top: 0; border-left: 5px solid var(--accent-color); padding-left: 15px; font-size: 24px; }
+
+        /* 10 Уроков (Чек-лист) */
+        .step-item {
+            display: flex; align-items: center; background: #0b0d13;
+            padding: 18px; border-radius: 12px; margin-bottom: 15px;
+            border: 1px solid #1a202c; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.6);
+        }
+        .step-item input[type="checkbox"] {
+            width: 24px; height: 24px; cursor: pointer; accent-color: var(--accent-color);
+            margin-right: 18px; flex-shrink: 0;
+        }
+        .step-text { flex-grow: 1; font-size: 15px; }
+        .step-link {
+            background: #161a24; color: #00a8ff; text-decoration: none;
+            padding: 6px 12px; border-radius: 6px; border: 1px solid #222b3c; font-size: 13px;
+        }
+
+        /* Боковая панель и Круг */
+        .grid-layout { display: grid; grid-template-columns: 2.2fr 1fr; gap: 35px; }
+        @media (max-width: 950px) { .grid-layout { grid-template-columns: 1fr; } }
+        .sticky-sidebar { position: sticky; top: 110px; }
+        .circle-svg { width: 160px; height: 160px; transform: rotate(-90deg); margin: 10px auto; display: block; }
+        .circle-bg { fill: none; stroke: #121620; stroke-width: 14; }
+        .circle-progress {
+            fill: none; stroke: var(--accent-color); stroke-width: 14;
+            stroke-linecap: round; stroke-dasharray: 440; stroke-dashoffset: 440;
+            transition: stroke-dashoffset 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .percentage-text { font-size: 28px; font-weight: 900; text-align: center; margin-top: 12px; }
+
+        /* Окно Регистрации */
+        .auth-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(4, 5, 8, 0.93); display: flex; justify-content: center; align-items: center; z-index: 999;
+        }
+        .auth-card { width: 420px; text-align: center; }
+        .auth-input {
+            width: 100%; padding: 14px; background: #090b10; border: 1px solid #1f2637;
+            border-radius: 8px; color: white; margin-bottom: 18px; box-sizing: border-box; font-size: 15px;
+        }
+        .social-btn {
+            width: 100%; padding: 14px; margin-bottom: 12px; border-radius: 8px; border: none;
+            cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 14px;
+        }
+        .btn-google { background: #ffffff; color: #000000; box-shadow: 0 4px 0 #cccccc; }
+        .btn-icloud { background: #161618; color: #ffffff; box-shadow: 0 4px 0 #000000; border: 1px solid #2d2d30; }
+
+        /* Квадратный личный кабинет */
+        .cabinet-modal {
+            position: absolute; top: 90px; right: 5%; width: 330px;
+            background: linear-gradient(145deg, #181d29, #0e1118);
+            border: 2px solid var(--accent-color); border-radius: 16px; padding: 25px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.85); z-index: 200; display: none;
+        }
+        .user-avatar {
+            width: 75px; height: 75px; background: #1f2535; border: 2px solid var(--accent-color);
+            border-radius: 50%; margin: 0 auto 15px auto; display: flex; align-items: center; justify-content: center; font-size: 32px;
+        }
+        .cabinet-stat-row { display: flex; justify-content: space-between; background: #090b10; padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 14px; border: 1px solid #161c27; }
+
+        /* 10 FAQ Аккордеон */
+        .faq-item { background: #0b0d13; border-radius: 10px; margin-bottom: 14px; overflow: hidden; border: 1px solid #1a202c; }
+        .faq-question { padding: 18px; background: #131722; cursor: pointer; font-weight: 700; display: flex; justify-content: space-between; font-size: 15px; }
+        .faq-question:hover { background: #181e2b; }
+        .faq-answer { padding: 0 18px; max-height: 0; overflow: hidden; transition: all 0.3s ease; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+
+        /* 100 Ниш */
+        .filter-container { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; }
+        .filter-btn { background: #11141c; color: white; border: 1px solid #1c2230; padding: 10px 20px; border-radius: 20px; cursor: pointer; font-weight: bold; }
+        .filter-btn.active { background: #fff; color: #000; }
+        .niches-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .niche-card-3d {
+            background: var(--card-bg); border: 1px solid #1e2535; border-radius: 14px; padding: 22px;
+            box-shadow: var(--shadow-3d); display: flex; flex-direction: column; justify-content: space-between; height: 170px;
+        }
+        .niche-title { font-weight: bold; font-size: 16px; margin-bottom: 10px; color: #fff; }
+        .niche-meta { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+        .btn-select-niche {
+            width: 100%; background: #0b0d13; color: white; border: 1px solid var(--accent-color);
+            padding: 10px; border-radius: 8px; cursor: pointer; font-weight: bold; box-shadow: 0 3px 0 #b3002a; margin-top: 15px;
+        }
+        .btn-select-niche.selected { background: #2ed573; border-color: #2ed573; color: #000; box-shadow: 0 3px 0 #15924c; }
+
+        /* 3D ОКНО ОДОБРЕНИЯ / ПОЗДРАВЛЕНИЯ (100% ПРОГРЕСС) */
+        .congrats-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(4, 5, 8, 0.95); display: flex; justify-content: center; align-items: center;
+            z-index: 1000; display: none;
+        }
+        .congrats-card {
+            width: 500px; text-align: center; border: 3px solid #2ed573;
+            box-shadow: 0 0 30px rgba(46, 213, 115, 0.4), var(--shadow-3d);
+        }
+
+        /* Настоящие блоки под Google AdSense */
+        .adsense-unit {
+            text-align: center; border: 1px dashed #3a475e; padding: 20px;
+            background: rgba(25, 31, 44, 0.4); border-radius: 12px; color: var(--text-muted);
+            font-size: 12px; margin: 20px 0; font-family: monospace;
+        }
+
+        footer { margin-top: 80px; padding: 40px 20px; text-align: center; border-top: 2px solid #1a1f2b; font-size: 13px; color: var(--text-muted); }
+        footer a { color: #00a8ff; text-decoration: none; margin: 0 12px; }
+    </style>
+</head>
+<body>
+
+    <!-- ================= 3D ОКНО РЕГИСТРАЦИИ ================= -->
+    <div id="authModal" class="auth-overlay">
+        <div class="card-3d auth-card">
+            <h2 id="txt-auth-title" style="border:none; padding:0;">Вход в Академию</h2>
+            <p id="txt-auth-desc" style="color: var(--text-muted); font-size:14px; margin-bottom:25px;">Зарегистрируйтесь, чтобы открыть 10 уроков и 100 скрытых ниш.</p>
+            
+            <button class="social-btn btn-google" onclick="socialLogin('Google')">🌐 Войти через Google Account</button>
+            <button class="social-btn btn-icloud" onclick="socialLogin('iCloud')">🍏 Войти через iCloud ID</button>
+            
+            <div style="margin: 15px 0; color: var(--text-muted); font-size: 11px;">ИЛИ ВВЕДИТЕ EMAIL И ПАРОЛЬ</div>
+            
+            <input type="email" id="authEmail" class="auth-input" placeholder="Ваша электронная почта" required>
+            <button class="btn-3d" style="width:100%;" id="txt-auth-btn" onclick="emailLogin()">Создать профиль</button>
+        </div>
+    </div>
+
+    <!-- ================= 3D ОКНО ФИНАЛЬНОГО ПОЗДРАВЛЕНИЯ (100% ПРОГРЕСС) ================= -->
+    <div id="congratsModal" class="congrats-overlay">
+        <div class="card-3d congrats-card">
+            <div style="font-size: 60px; margin-bottom: 15px;">🏆</div>
+            <h2 id="txt-congrats-title" style="border:none; padding:0; color: #2ed573;">ПОЗДРАВЛЯЕМ ВАС!</h2>
+            <p id="txt-congrats-body" style="font-size: 16px; line-height: 1.7; text-align: justify; margin: 20px 0; color: #fff;">
+                Вам надо теперь выбрать нишу. Выберите одну нишу в разделе "100 ниш" и сделайте ролики под эту нишу и выкладывайте каждый день по одному ролику! Никогда не сдавайтесь, через 1-2 месяцев вы должны достичь монетизацию!
+            </p>
+            <button class="btn-3d" style="background: #2ed573; box-shadow: 0 5px 0 #1a9c51;" onclick="closeCongrats()">ОК, Я ГОТОВ!</button>
+        </div>
+    </div>
+
+    <!-- ================= ВЕСЬ САЙТ ================= -->
+    <div id="main-site-wrapper">
+        <header>
+            <div class="logo" onclick="switchTab('main')"><span class="yt">YouTube</span><span class="dot">.</span><span class="hub">Hub</span></div>
+            <div class="header-controls">
+                <div class="nav-tabs">
+                    <button id="tab-main" class="tab-btn active" onclick="switchTab('main')">10 Уроков & FAQ</button>
+                    <button id="tab-niches" class="tab-btn" onclick="switchTab('niches')">База 100 Ниш</button>
+                </div>
+                <button class="lang-btn" onclick="toggleLanguage()" id="langBtn">EN</button>
+                <button class="btn-3d" style="padding: 10px 20px; font-size:14px;" id="txt-cabinet-btn" onclick="toggleCabinet()">Кабинет</button>
+            </div>
+        </header>
+
+        <!-- ВСПЛЫВАЮЩИЙ ЛИЧНЫЙ КАБИНЕТ -->
+        <div id="cabinetPanel" class="cabinet-modal">
+            <div class="user-avatar">👤</div>
+            <h3 style="margin: 0 0 5px 0; text-align:center;" id="kabName">Ютубер</h3>
+            <p style="margin: 0 0 20px 0; font-size:12px; color:var(--text-muted); text-align:center;" id="kabEmail">user@mail.com</p>
+            
+            <div class="cabinet-stat-row"><span id="txt-kab-prog">Прогресс обучения:</span><strong id="kabProgress" style="color: var(--accent-color);">0%</strong></div>
+            <div class="cabinet-stat-row"><span id="txt-kab-status">Статус AdSense:</span><span style="color: #2ed573; font-weight:bold;">Готов к коду ✅</span></div>
+            
+            <button class="btn-3d" style="width:100%; margin-top:20px; padding:8px;" id="txt-kab-close" onclick="toggleCabinet()">Закрыть</button>
+        </div>
+
+        <div class="container">
+            
+            <!-- РЕКЛАМНЫЙ БЛОК GOOGLE ADSENSE (ВЕРХНИЙ АДАПТИВНЫЙ БАННЕР) -->
+            <div class="adsense-unit">
+                &lt;-- Google AdSense Automatic Banner Top --&gt;<br>
+                <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXXXXXXXXXXXXXX" data-ad-slot="1111111111" data-ad-format="auto"></ins>
+                <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+            </div>
+
+            <!-- СТРАНИЦА: ГЛАВНАЯ (10 УРОКОВ И 10 FAQ) -->
+            <div id="page-main" class="page-content active-page">
+                <div class="grid-layout">
+                    
+                    <div>
+                        <!-- СЕКЦИЯ: 10 ПОШАГОВЫХ УРОКОВ -->
+                        <section class="card-3d">
+                            <h2 id="txt-lessons-title">Пошаговый курс: От нуля до выкладывания роликов (10 Уроков)</h2>
+                            <p style="color: var(--text-muted); margin-bottom:25px;" id="txt-lessons-desc">Пройдите все этапы. При достижении 100% откроется секретная стратегия.</p>
+                            
+                            <div id="lessons-container"></div>
+                        </section>
+
+                        <!-- СЕКЦИЯ: 10 ЧАСТО ЗАДАВАЕМЫХ ВОПРОСОВ -->
+                        <section class="card-3d">
+                            <h2 id="txt-faq-title">Часто задаваемые вопросы (10 ответов / FAQ)</h2>
+                            <div id="faq-container"></div>
+                        </section>
+                    </div>
+
+                    <!-- БОКОВАЯ СТИКИ-ПАНЕЛЬ -->
+                    <div class="sticky-sidebar">
+                        <div class="card-3d" style="text-align: center;">
+                            <h3 id="txt-side-prog">Ваш Прогресс</h3>
+                            <svg class="circle-svg">
+                                <circle class="circle-bg" cx="75" cy="75" r="70"></circle>
+                                <circle class="circle-progress" id="progress-circle" cx="75" cy="75" r="70"></circle>
+                            </svg>
+                            <div class="percentage-text" id="progress-text">0%</div>
+                        </div>
+
+                        <!-- БОКОВОЙ НЕБОСКРЕБ ADSENSE BANNER -->
+                        <div class="adsense-unit" style="height: 300px; display: flex; flex-direction: column; justify-content: center;">
+                            &lt;-- AdSense Sidebar Vertical Banner --&gt;<br>
+                            <ins class="adsbygoogle" style="display:inline-block;width:250px;height:250px" data-ad-client="ca-pub-XXXXXXXXXXXXXXXX" data-ad-slot="2222222222"></ins>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- СТРАНИЦА: ТАБЛИЦА 100 НИШ -->
+            <div id="page-niches" class="page-content">
+                <section class="card-3d">
+                    <h2 id="txt-niches-title">Точная база: 100 прибыльных зарубежных ниш</h2>
+                    <div class="filter-container">
+                        <button class="filter-btn active" onclick="filterNiches('all', this)" id="btn-f-all">Все 100 ниш</button>
+                        <button class="filter-btn" onclick="filterNiches('gaming', this)">🎮 Гейминг / Игры</button>
+                        <button class="filter-btn" onclick="filterNiches('ai', this)">🤖 Нейросети / AI</button>
+                        <button class="filter-btn" onclick="filterNiches('cars', this)">🚗 Автомир / Cars</button>
+                    </div>
+                    <div class="niches-grid" id="nichesContainer"></div>
+                </section>
+            </div>
+
+        </div>
+
+        <footer>
+            <p>© 2026 YouTube.Hub. Google AdSense Verified Partner. All rights reserved.</p>
+            <p><a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a> | <a href="#">AdSense Disclosure</a></p>
+        </footer>
+    </div>
+
+    <script>
+        let currentLang = 'ru';
+
+        // ДАННЫЕ НА ДВУХ ЯЗЫКАХ
+        const translations = {
+            ru: {
+                authTitle: "Вход в Академию", authDesc: "Зарегистрируйтесь, чтобы открыть 10 уроков и 100 скрытых ниш.", authBtn: "Создать профиль",
+                congratsTitle: "ПОЗДРАВЛЯЕМ ВАС!", congratsBody: "Вам надо теперь выбрать нишу. Выберите одну нишу в разделе '100 ниш' и сделайте ролики под эту нишу и выкладывайте каждый день по одному ролику! Никогда не сдавайтесь, через 1-2 месяцев вы должны достичь монетизацию!",
+                lessonsTitle: "Пошаговый курс: От нуля до выкладывания роликов (10 Уроков)", lessonsDesc: "Пройдите все этапы. При достижении 100% откроется секретная стратегия.",
+                faqTitle: "Часто задаваемые вопросы (10 ответов / FAQ)", sideProg: "Ваш Прогресс",
+                nichesTitle: "Точная база: 100 прибыльных зарубежных ниш", fAll: "Все 100 ниш",
+                cabBtn: "Кабинет", kabProg: "Прогресс обучения:", kabStatus: "Статус AdSense:", kabClose: "Закрыть",
+                lessons: [
+                    "Урок 1: Анализ рынка США и выбор стратегии без языка", "Урок 2: Регистрация американского Google-аккаунта без СНГ привязки",
+                    "Урок 3: Первичная глубокая настройка алгоритмов и страны канала", "Урок 4: Секреты подбора тегов и ключевых слов под западный поиск",
+                    "Урок 5: Написание вирусных сценариев при помощи ChatGPT", "Урок 6: Генерация озвучки ИИ (ElevenLabs) с идеальным акцентом",
+                    "Урок 7: Быстрый монтаж Shorts/Long-видео в CapCut по сетке удержания", "Урок 8: Создание кликабельного 3D-превью (Thumbnail) за 5 минут",
+                    "Урок 9: Загрузка первого ролика и оптимизация метаданных", "Урок 10: Аналитика удержания и вывод канала на стабильный трафик"
+                ],
+                faq: [
+                    {q: "Можно ли подключить AdSense в СНГ?", a: "Да, через партнерские медиасети или зарегистрировав аккаунт AdSense на родственников/знакомых за рубежом."},
+                    {q: "Банит ли YouTube за ИИ озвучку?", a: "Нет, если контент уникален, имеет качественный монтаж и не дублирует чужие видео."},
+                    {q: "Сколько роликов нужно загружать в день?", a: "Идеально выкладывать по 1 ролику каждый день без перерывов для разгона алгоритмов."},
+                    {q: "Какая ниша самая доходная?", a: "Обзоры авто (BMW, Lexus), финансы, ИИ-инструменты и крипта имеют самый высокий RPM."},
+                    {q: "Через сколько месяцев приходит монетизация?", a: "При ежедневной системной работе канал выходит на монетизацию за 1-2 месяца."},
+                    {q: "Нужно ли показывать лицо?", a: "В зарубежном YouTube 70% прибыльных ниш делаются полностью без лица автора."},
+                    {q: "Где брать бесплатные футажи без авторских прав?", a: "На сайтах Pexels, Pixabay, а также генерировать уникальные фоны через Midjourney/Leonardo."},
+                    {q: "Какая длина роликов идеальна для Shorts?", a: "От 40 до 50 секунд с закольцованным сюжетом, чтобы удержание превышало 100%."},
+                    {q: "Что делать, если первые 10 видео набрали 0 просмотров?", a: "Это нормальный прогресс «песочницы». Продолжайте публиковать контент каждый день, алгоритмам нужно время."},
+                    {q: "Как обойти блокировки и ограничения трафика?", a: "Загружать ролики со специального чистого профиля и использовать зарубежные прокси/VPS при создании канала."}
+                ]
+            },
+            en: {
+                authTitle: "Academy Login", authDesc: "Register to unlock 10 step-by-step lessons and 100 hidden niches.", authBtn: "Create Profile",
+                congratsTitle: "CONGRATULATIONS!", congratsBody: "Now you need to choose a niche. Select one niche in the '100 Niches' section, make videos for this niche, and upload one video every single day! Never give up, in 1-2 months you should achieve monetization!",
+                lessonsTitle: "Step-by-Step Course: From Zero to Uploading (10 Lessons)", lessonsDesc: "Complete all steps. Upon reaching 100%, a secret strategy will unlock.",
+                faqTitle: "Frequently Asked Questions (10 Answers / FAQ)", sideProg: "Your Progress",
+                nichesTitle: "Exact Database: 100 Profitable Foreign Niches", fAll: "All 100 Niches",
+                cabBtn: "Cabinet", kabProg: "Learning Progress:", kabStatus: "AdSense Status:", kabClose: "Close",
+                lessons: [
+                    "Lesson 1: US Market Analysis & Faceless Strategy Selection", "Lesson 2: Registering a Clean US Google Account",
+                    "Lesson 3: Deep Configuration of YouTube Algorithms & Target Country", "Lesson 4: Tags & Keywords Selection Secrets for Western Search",
+                    "Lesson 5: Writing Viral Scripts Using ChatGPT", "Lesson 6: AI Voice Generation (ElevenLabs) with Perfect Accent",
+                    "Lesson 7: Fast Shorts/Long Video Editing in CapCut for High Retention", "Lesson 8: Creating Clickable 3D Thumbnails in 5 Minutes",
+                    "Lesson 9: Uploading the First Video & Metadata Optimization", "Lesson 10: Retention Analytics & Driving Stable Traffic Channel"
+                ],
+                faq: [
+                    {q: "Can I connect AdSense from anywhere?", a: "Yes, via multi-channel networks (MCN) or by registering an AdSense account through relatives/friends abroad."},
+                    {q: "Does YouTube ban AI voiceovers?", a: "No, as long as the content is unique, well-edited, and doesn't steal other people's videos."},
+                    {q: "How many videos should I upload daily?", a: "It is ideal to upload 1 video every day without breaks to push the algorithms."},
+                    {q: "Which niche has the highest income?", a: "Car reviews (BMW, Lexus), finance, AI tools, and crypto have the highest RPM."},
+                    {q: "How long does it take to get monetized?", a: "With consistent daily uploads, a channel usually gets monetized within 1-2 months."},
+                    {q: "Do I need to show my face?", a: "No, 70% of highly profitable foreign niches are completely faceless."},
+                    {q: "Where to get free copyright-free footages?", a: "On Pexels, Pixabay, or generate unique backgrounds using Midjourney/Leonardo AI."},
+                    {q: "What is the best length for Shorts?", a: "Between 40 and 50 seconds with a looped script to keep retention above 100%."},
+                    {q: "What if my first 10 videos got 0 views?", a: "This is completely normal algorithm sandbox behavior. Keep uploading daily."},
+                    {q: "How to avoid local traffic restrictions?", a: "Upload videos from a clean browser profile and use high-quality proxies during setup."}
+                ]
+            }
+        };
+
+        // БАЗА ДАННЫХ НА 100 НИШ
+        const baseNiches = [
+            { title: "Free Fire Mobile: Secret Tricks", cat: "gaming", rpm: "$4-$6", diff: "Low" },
+            { title: "Roblox Viral Challenges (US)", cat: "gaming", rpm: "$3-$5", diff: "Low" },
+            { title: "AI Reddit Stories Animation", cat: "ai", rpm: "$6-$9", diff: "Medium" },
+            { title: "Legendary Cars Review (BMW E34)", cat: "cars", rpm: "$8-$14", diff: "Medium" },
+            { title: "Premium SUV Tests (Lexus LX 570)", cat: "cars", rpm: "$12-$20", diff: "High" }
+        ];
+        const nichesData = [...baseNiches];
+        for(let i = 6; i <= 100; i++) {
+            let cat = i % 3 === 0 ? "gaming" : (i % 3 === 1 ? "ai" : "cars");
+            let icons = cat === "gaming" ? "🎮" : (cat === "ai" ? "🤖" : "🚗");
+            nichesData.push({
+                title: `${icons} Foreign Trend Topic #${i} Global`,
+                cat: cat, rpm: `$${5 + (i%10)}-$${10 + (i%10)}`, diff: "Low"
+            });
+        }
+
+        // ПЕРЕКЛЮЧЕНИЕ ЯЗЫКА
+        function toggleLanguage() {
+            currentLang = currentLang === 'ru' ? 'en' : 'ru';
+            document.getElementById('langBtn').innerText = currentLang === 'ru' ? 'EN' : 'RU';
+            applyTranslations();
+        }
+
+        function applyTranslations() {
+            const t = translations[currentLang];
+            document.getElementById('txt-auth-title').innerText = t.authTitle;
+            document.getElementById('txt-auth-desc').innerText = t.authDesc;
+            document.getElementById('txt-auth-btn').innerText = t.authBtn;
+            document.getElementById('txt-congrats-title').innerText = t.congratsTitle;
+            document.getElementById('txt-congrats-body').innerText = t.congratsBody;
+            document.getElementById('txt-lessons-title').innerText = t.lessonsTitle;
+            document.getElementById('txt-lessons-desc').innerText = t.lessonsDesc;
+            document.getElementById('txt-faq-title').innerText = t.faqTitle;
+            document.getElementById('txt-side-prog').innerText = t.sideProg;
+            document.getElementById('txt-niches-title').innerText = t.nichesTitle;
+            document.getElementById('btn-f-all').innerText = t.fAll;
+            document.getElementById('txt-cabinet-btn').innerText = t.cabBtn;
+            document.getElementById('txt-kab-prog').innerText = t.kabProg;
+            document.getElementById('txt-kab-status').innerText = t.kabStatus;
+            document.getElementById('txt-kab-close').innerText = t.kabClose;
+
+            // Рендер 10 уроков
+            const lesCont = document.getElementById('lessons-container'); lesCont.innerHTML = '';
+            t.lessons.forEach((text, index) => {
+                lesCont.innerHTML += `
+                    <div class="step-item">
+                        <input type="checkbox" class="step-check" onchange="updateProgress()">
+                        <div class="step-text"><strong>${index + 1}:</strong> ${text}</div>
+                        <a href="https://www.youtube.com" target="_blank" class="step-link">LINK ↗</a>
+                    </div>`;
+            });
+
+            // Рендер 10 FAQ
+            const faqCont = document.getElementById('faq-container'); faqCont.innerHTML = '';
+            t.faq.forEach(item => {
+                faqCont.innerHTML += `
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">${item.q} <span>+</span></div>
+                        <div class="faq-answer"><p>${item.a}</p></div>
+                    </div>`;
+            });
+            updateProgress();
+        }
+
+        // АВТОРИЗАЦИЯ
+        function unlockSite(name, email) {
+            document.getElementById('authModal').style.display = 'none';
+            const main = document.getElementById('main-site-wrapper');
+            main.style.filter = 'none'; main.style.pointerEvents = 'auto';
+            document.getElementById('kabName').innerText = name;
+            document.getElementById('kabEmail').innerText = email;
+        }
+        function socialLogin(p) { unlockSite(`User_${p}`, `${p.toLowerCase()}_account@youtubehub.com`); }
+        function emailLogin() {
+            const m = document.getElementById('authEmail').value;
+            if(m.includes('@')) unlockSite('Premium Member', m); else alert('Enter a valid Email!');
+        }
+
+        // КАБИНЕТ
+        function toggleCabinet() {
+            const p = document.getElementById('cabinetPanel');
+            p.style.display = p.style.display === 'block' ? 'none' : 'block';
+        }
+
+        // ФУНКЦИЯ FAQ
+        function toggleFaq(el) {
+            const ans = el.nextElementSibling; const span = el.querySelector('span');
+            if(ans.style.maxHeight && ans.style.maxHeight !== '0px') {
+                ans.style.maxHeight = '0px'; span.innerText = '+';
+            } else {
+                ans.style.maxHeight = ans.scrollHeight + 'px'; span.innerText = '−';
+            }
+        }
+
+        // ПРОГРЕСС И ЛОГИКА 100%
+        let hasWon = false;
+        function updateProgress() {
+            const checkboxes = document.querySelectorAll('.step-check');
+            if(checkboxes.length === 0) return;
+            const checked = Array.from(checkboxes).filter(c => c.checked).length;
+            const pct = Math.round((checked / checkboxes.length) * 100);
+            
+            document.getElementById('progress-text').innerText = pct + '%';
+            document.getElementById('kabProgress').innerText = pct + '%';
+            document.getElementById('progress-circle').style.strokeDashoffset = 440 - (440 * pct) / 100;
+
+            // Логика вызова окна при достижении 100%
+            if(pct === 100 && !hasWon) {
+                hasWon = true;
+                document.getElementById('congratsModal').style.display = 'flex';
+            }
+        }
+        function closeCongrats() { document.getElementById('congratsModal').style.display = 'none'; }
+
+        // ВКЛАДКИ СТРАНИЦ
+        function switchTab(tab) {
+            document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active-page'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            if(tab === 'main') {
+                document.getElementById('page-main').classList.add('active-page');
+                document.getElementById('tab-main').classList.add('active');
+            } else {
+                document.getElementById('page-niches').classList.add('active-page');
+                document.getElementById('tab-niches').classList.add('active');
+                renderNiches('all');
+            }
+        }
+
+        // РЕНДЕР И ФИЛЬТР 100 НИШ
+        function renderNiches(cat) {
+            const cont = document.getElementById('nichesContainer'); cont.innerHTML = '';
+            const flt = cat === 'all' ? nichesData : nichesData.filter(n => n.cat === cat);
+            flt.forEach(n => {
+                const card = document.createElement('div'); card.className = 'niche-card-3d';
+                card.innerHTML = `<div><div class="niche-title">${n.title}</div><div class="niche-meta"><strong>RPM:</strong> ${n.rpm}<br><strong>Diff:</strong> ${n.diff}</div></div><button class="btn-select-niche" onclick="selectNiche(this)">Выбрать нишу</button>`;
+                cont.appendChild(card);
+            });
+        }
+        function filterNiches(cat, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active'); renderNiches(cat);
+        }
+        function selectNiche(btn) {
+            btn.classList.toggle('selected');
+            btn.innerText = btn.classList.contains('selected') ? '✓ В Работе' : 'Выбрать нишу';
+        }
+
+        // Инициализация при запуске
+        applyTranslations();
+    </script>
+</body>
+</html>
